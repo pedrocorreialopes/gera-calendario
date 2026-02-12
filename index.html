@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="pt-BR" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Gerador de Calendário Mensal Personalizado">
+  <title>Gerador de Calendário</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&amp;family=Inter:wght@300;400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary-color: #1e3a5f;
+      --secondary-color: #f8fafc;
+      --accent-color: #c9a227;
+      --text-color: #334155;
+      --border-color: #e2e8f0;
+    }
+    
+    * {
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+    }
+    
+    .font-display {
+      font-family: 'Playfair Display', serif;
+    }
+    
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 1px;
+      background: var(--border-color);
+    }
+    
+    .calendar-day {
+      background: white;
+      aspect-ratio: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 8px;
+      position: relative;
+      transition: all 0.2s ease;
+    }
+    
+    .calendar-day:hover {
+      background: #f1f5f9;
+    }
+    
+    .calendar-day.empty {
+      background: #fafafa;
+    }
+    
+    .calendar-day.weekend {
+      background: #fffbeb;
+    }
+    
+    .calendar-day.weekend:hover {
+      background: #fef3c7;
+    }
+    
+    .day-number {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--text-color);
+    }
+    
+    .weekend .day-number {
+      color: #b45309;
+    }
+    
+    .calendar-header {
+      background: var(--primary-color);
+      color: white;
+      padding: 12px 8px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 0.875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    
+    .image-upload-area {
+      border: 3px dashed var(--border-color);
+      border-radius: 16px;
+      transition: all 0.3s ease;
+      cursor: pointer;
+      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+    }
+    
+    .image-upload-area:hover {
+      border-color: var(--accent-color);
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+    }
+    
+    .image-upload-area.has-image {
+      border: none;
+      padding: 0;
+    }
+    
+    .color-swatch {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 3px solid transparent;
+    }
+    
+    .color-swatch:hover {
+      transform: scale(1.1);
+    }
+    
+    .color-swatch.selected {
+      border-color: #1e3a5f;
+      box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.2);
+    }
+    
+    .form-input {
+      width: 100%;
+      padding: 14px 18px;
+      border: 2px solid var(--border-color);
+      border-radius: 12px;
+      font-size: 1rem;
+      transition: all 0.2s ease;
+      background: white;
+    }
+    
+    .form-input:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 4px rgba(30, 58, 95, 0.1);
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary-color) 0%, #2d4a6f 100%);
+      color: white;
+      padding: 16px 32px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 1.1rem;
+      transition: all 0.3s ease;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(30, 58, 95, 0.3);
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(30, 58, 95, 0.4);
+    }
+    
+    .btn-secondary {
+      background: white;
+      color: var(--primary-color);
+      padding: 14px 28px;
+      border-radius: 12px;
+      font-weight: 600;
+      border: 2px solid var(--primary-color);
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    
+    .btn-secondary:hover {
+      background: var(--primary-color);
+      color: white;
+    }
+    
+    .calendar-preview {
+      background: white;
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+    }
+    
+    .month-banner {
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .month-title {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 40px 30px 25px;
+      background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 100%);
+      color: white;
+    }
+    
+    @media print {
+      body {
+        background: white !important;
+      }
+      
+      .no-print {
+        display: none !important;
+      }
+      
+      .calendar-preview {
+        box-shadow: none;
+        border-radius: 0;
+      }
+    }
+    
+    .fade-in {
+      animation: fadeIn 0.5s ease forwards;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .slide-up {
+      animation: slideUp 0.6s ease forwards;
+    }
+    
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(40px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full overflow-auto">
+  <div id="app" class="min-h-full w-full"><!-- Tela de Configuração -->
+   <div id="setup-screen" class="min-h-full w-full p-6 md:p-10">
+    <div class="max-w-4xl mx-auto"><!-- Header -->
+     <header class="text-center mb-12 fade-in">
+      <div class="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-amber-400 to-amber-600 rounded-2xl mb-6 shadow-lg">
+       <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+       </svg>
+      </div>
+      <h1 id="main-title" class="font-display text-4xl md:text-5xl font-bold text-slate-800 mb-3">Gerador de Calendário</h1>
+      <p class="text-slate-500 text-lg">Crie calendários personalizados como os clássicos de parede</p>
+     </header><!-- Formulário -->
+     <form id="calendar-form" class="space-y-8"><!-- Grid de inputs principais -->
+      <div class="grid md:grid-cols-2 gap-6 fade-in" style="animation-delay: 0.1s"><!-- Mês -->
+       <div class="space-y-2"><label class="block text-sm font-semibold text-slate-700">Mês</label> <select id="month-select" class="form-input" required> <option value="">Selecione o mês</option> <option value="Janeiro">Janeiro</option> <option value="Fevereiro">Fevereiro</option> <option value="Março">Março</option> <option value="Abril">Abril</option> <option value="Maio">Maio</option> <option value="Junho">Junho</option> <option value="Julho">Julho</option> <option value="Agosto">Agosto</option> <option value="Setembro">Setembro</option> <option value="Outubro">Outubro</option> <option value="Novembro">Novembro</option> <option value="Dezembro">Dezembro</option> </select>
+       </div><!-- Ano -->
+       <div class="space-y-2"><label class="block text-sm font-semibold text-slate-700">Ano</label> <input type="number" id="year-input" class="form-input" placeholder="2024" min="1900" max="2100" required>
+       </div><!-- Quantidade de dias -->
+       <div class="space-y-2"><label class="block text-sm font-semibold text-slate-700">Quantidade de dias no mês</label> <select id="days-count" class="form-input" required> <option value="">Selecione</option> <option value="28">28 dias</option> <option value="29">29 dias (ano bissexto)</option> <option value="30">30 dias</option> <option value="31">31 dias</option> </select>
+       </div><!-- Dia inicial -->
+       <div class="space-y-2"><label class="block text-sm font-semibold text-slate-700">Dia da semana que o mês começa</label> <select id="start-day" class="form-input" required> <option value="">Selecione</option> <option value="0">Domingo</option> <option value="1">Segunda-feira</option> <option value="2">Terça-feira</option> <option value="3">Quarta-feira</option> <option value="4">Quinta-feira</option> <option value="5">Sexta-feira</option> <option value="6">Sábado</option> </select>
+       </div>
+      </div><!-- Paleta de Cores -->
+      <div class="fade-in" style="animation-delay: 0.2s"><label class="block text-sm font-semibold text-slate-700 mb-4">Paleta de Cores</label>
+       <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6"><!-- Paletas pré-definidas --> <button type="button" class="palette-btn p-4 rounded-xl border-2 border-slate-200 hover:border-amber-400 transition-all" data-palette="classic">
+          <div class="flex gap-1 mb-2"><span class="w-6 h-6 rounded-full bg-slate-800"></span> <span class="w-6 h-6 rounded-full bg-amber-500"></span> <span class="w-6 h-6 rounded-full bg-slate-100"></span>
+          </div><span class="text-sm font-medium text-slate-600">Clássico</span> </button> <button type="button" class="palette-btn p-4 rounded-xl border-2 border-slate-200 hover:border-emerald-400 transition-all" data-palette="nature">
+          <div class="flex gap-1 mb-2"><span class="w-6 h-6 rounded-full bg-emerald-700"></span> <span class="w-6 h-6 rounded-full bg-amber-600"></span> <span class="w-6 h-6 rounded-full bg-stone-100"></span>
+          </div><span class="text-sm font-medium text-slate-600">Natureza</span> </button> <button type="button" class="palette-btn p-4 rounded-xl border-2 border-slate-200 hover:border-sky-400 transition-all" data-palette="ocean">
+          <div class="flex gap-1 mb-2"><span class="w-6 h-6 rounded-full bg-sky-700"></span> <span class="w-6 h-6 rounded-full bg-cyan-400"></span> <span class="w-6 h-6 rounded-full bg-sky-50"></span>
+          </div><span class="text-sm font-medium text-slate-600">Oceano</span> </button> <button type="button" class="palette-btn p-4 rounded-xl border-2 border-slate-200 hover:border-rose-400 transition-all" data-palette="sunset">
+          <div class="flex gap-1 mb-2"><span class="w-6 h-6 rounded-full bg-rose-600"></span> <span class="w-6 h-6 rounded-full bg-orange-400"></span> <span class="w-6 h-6 rounded-full bg-amber-50"></span>
+          </div><span class="text-sm font-medium text-slate-600">Pôr do Sol</span> </button> <button type="button" class="palette-btn p-4 rounded-xl border-2 border-slate-200 hover:border-violet-400 transition-all" data-palette="lavender">
+          <div class="flex gap-1 mb-2"><span class="w-6 h-6 rounded-full bg-violet-700"></span> <span class="w-6 h-6 rounded-full bg-fuchsia-400"></span> <span class="w-6 h-6 rounded-full bg-violet-50"></span>
+          </div><span class="text-sm font-medium text-slate-600">Lavanda</span> </button> <button type="button" class="palette-btn p-4 rounded-xl border-2 border-slate-200 hover:border-slate-400 transition-all" data-palette="minimal">
+          <div class="flex gap-1 mb-2"><span class="w-6 h-6 rounded-full bg-slate-900"></span> <span class="w-6 h-6 rounded-full bg-slate-400"></span> <span class="w-6 h-6 rounded-full bg-white border border-slate-200"></span>
+          </div><span class="text-sm font-medium text-slate-600">Minimalista</span> </button> <button type="button" class="palette-btn p-4 rounded-xl border-2 border-slate-200 hover:border-red-400 transition-all" data-palette="christmas">
+          <div class="flex gap-1 mb-2"><span class="w-6 h-6 rounded-full bg-red-700"></span> <span class="w-6 h-6 rounded-full bg-green-700"></span> <span class="w-6 h-6 rounded-full bg-amber-200"></span>
+          </div><span class="text-sm font-medium text-slate-600">Natal</span> </button> <button type="button" class="palette-btn p-4 rounded-xl border-2 border-slate-200 hover:border-pink-400 transition-all" data-palette="spring">
+          <div class="flex gap-1 mb-2"><span class="w-6 h-6 rounded-full bg-pink-500"></span> <span class="w-6 h-6 rounded-full bg-lime-400"></span> <span class="w-6 h-6 rounded-full bg-pink-50"></span>
+          </div><span class="text-sm font-medium text-slate-600">Primavera</span> </button>
+        </div><!-- Cor personalizada -->
+        <div class="flex items-center gap-4 pt-4 border-t border-slate-100"><span class="text-sm text-slate-500">Ou escolha sua cor principal:</span> <input type="color" id="custom-color" value="#1e3a5f" class="w-12 h-12 rounded-lg cursor-pointer border-2 border-slate-200">
+        </div>
+       </div>
+      </div><!-- Upload de Imagem -->
+      <div class="fade-in" style="animation-delay: 0.3s"><label class="block text-sm font-semibold text-slate-700 mb-4">Imagem do Calendário (opcional)</label>
+       <div id="image-upload-area" class="image-upload-area p-12 text-center"><input type="file" id="image-input" accept="image/*" class="hidden">
+        <div id="upload-placeholder">
+         <div class="inline-flex items-center justify-center w-16 h-16 bg-slate-100 rounded-2xl mb-4">
+          <svg class="w-8 h-8 text-slate-400" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+         </div>
+         <p class="text-slate-600 font-medium mb-1">Clique para enviar uma imagem</p>
+         <p class="text-slate-400 text-sm">ou arraste e solte aqui</p>
+        </div>
+        <div id="image-preview-container" class="hidden"><img id="image-preview" class="max-h-64 mx-auto rounded-lg shadow-md" alt="Preview"> <button type="button" id="remove-image" class="mt-4 text-sm text-red-500 hover:text-red-700 font-medium"> ✕ Remover imagem </button>
+        </div>
+       </div>
+      </div><!-- Botão Gerar -->
+      <div class="text-center pt-6 fade-in" style="animation-delay: 0.4s"><button type="submit" class="btn-primary"> <span class="flex items-center gap-3">
+         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+         </svg> Gerar Calendário </span> </button>
+      </div>
+     </form>
+    </div>
+   </div><!-- Tela do Calendário Gerado -->
+   <div id="calendar-screen" class="hidden min-h-full w-full p-6 md:p-10">
+    <div class="max-w-5xl mx-auto"><!-- Botões de ação -->
+     <div class="flex flex-wrap gap-4 mb-8 no-print slide-up"><button id="back-btn" class="btn-secondary flex items-center gap-2">
+       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+       </svg> Voltar </button> <button id="print-btn" class="btn-primary flex items-center gap-2">
+       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+       </svg> Imprimir </button>
+     </div><!-- Preview do Calendário -->
+     <div id="calendar-preview" class="calendar-preview slide-up" style="animation-delay: 0.1s"><!-- Banner com imagem -->
+      <div id="month-banner" class="month-banner bg-gradient-to-br from-slate-700 to-slate-900"><img id="calendar-image" class="w-full h-64 md:h-80 object-cover hidden" alt="Imagem do calendário">
+       <div id="banner-placeholder" class="w-full h-64 md:h-80 flex items-center justify-center">
+        <div class="text-center text-white/60">
+         <svg class="w-16 h-16 mx-auto mb-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+         </svg>
+        </div>
+       </div>
+       <div class="month-title">
+        <h2 id="calendar-month-title" class="font-display text-4xl md:text-5xl font-bold"></h2>
+        <p id="calendar-year" class="text-xl text-white/80 mt-1"></p>
+       </div>
+      </div><!-- Grid do Calendário -->
+      <div class="p-6 md:p-8"><!-- Cabeçalhos dos dias -->
+       <div class="calendar-grid rounded-t-xl overflow-hidden mb-px">
+        <div class="calendar-header" id="header-dom">
+         DOM
+        </div>
+        <div class="calendar-header" id="header-seg">
+         SEG
+        </div>
+        <div class="calendar-header" id="header-ter">
+         TER
+        </div>
+        <div class="calendar-header" id="header-qua">
+         QUA
+        </div>
+        <div class="calendar-header" id="header-qui">
+         QUI
+        </div>
+        <div class="calendar-header" id="header-sex">
+         SEX
+        </div>
+        <div class="calendar-header" id="header-sab">
+         SÁB
+        </div>
+       </div><!-- Dias do mês -->
+       <div id="calendar-days" class="calendar-grid rounded-b-xl overflow-hidden"><!-- Dias serão inseridos via JavaScript -->
+       </div>
+      </div>
+     </div><!-- Legenda -->
+     <div class="mt-6 flex flex-wrap gap-6 justify-center text-sm text-slate-500 no-print">
+      <div class="flex items-center gap-2"><span class="w-4 h-4 rounded bg-white border border-slate-200"></span> <span>Dias úteis</span>
+      </div>
+      <div class="flex items-center gap-2"><span class="w-4 h-4 rounded bg-amber-50 border border-amber-200"></span> <span>Fim de semana</span>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+    // ===== Configuração e Estado =====
+    const defaultConfig = {
+      calendar_title: 'Gerador de Calendário',
+      primary_color: '#1e3a5f',
+      secondary_color: '#f8fafc',
+      accent_color: '#c9a227',
+      text_color: '#334155',
+      font_family: 'Playfair Display'
+    };
+
+    const palettes = {
+      classic: { primary: '#1e3a5f', accent: '#c9a227', bg: '#f8fafc' },
+      nature: { primary: '#166534', accent: '#d97706', bg: '#faf5f0' },
+      ocean: { primary: '#0369a1', accent: '#22d3ee', bg: '#f0f9ff' },
+      sunset: { primary: '#be123c', accent: '#fb923c', bg: '#fffbeb' },
+      lavender: { primary: '#6d28d9', accent: '#e879f9', bg: '#faf5ff' },
+      minimal: { primary: '#0f172a', accent: '#94a3b8', bg: '#ffffff' },
+      christmas: { primary: '#b91c1c', accent: '#15803d', bg: '#fef3c7' },
+      spring: { primary: '#db2777', accent: '#a3e635', bg: '#fdf2f8' }
+    };
+
+    let state = {
+      selectedPalette: 'classic',
+      customColor: '#1e3a5f',
+      uploadedImage: null,
+      calendarData: null
+    };
+
+    // ===== Elementos DOM =====
+    const elements = {
+      setupScreen: document.getElementById('setup-screen'),
+      calendarScreen: document.getElementById('calendar-screen'),
+      form: document.getElementById('calendar-form'),
+      monthSelect: document.getElementById('month-select'),
+      yearInput: document.getElementById('year-input'),
+      daysCount: document.getElementById('days-count'),
+      startDay: document.getElementById('start-day'),
+      customColor: document.getElementById('custom-color'),
+      imageInput: document.getElementById('image-input'),
+      imageUploadArea: document.getElementById('image-upload-area'),
+      uploadPlaceholder: document.getElementById('upload-placeholder'),
+      imagePreviewContainer: document.getElementById('image-preview-container'),
+      imagePreview: document.getElementById('image-preview'),
+      removeImageBtn: document.getElementById('remove-image'),
+      calendarDays: document.getElementById('calendar-days'),
+      calendarMonthTitle: document.getElementById('calendar-month-title'),
+      calendarYear: document.getElementById('calendar-year'),
+      calendarImage: document.getElementById('calendar-image'),
+      bannerPlaceholder: document.getElementById('banner-placeholder'),
+      monthBanner: document.getElementById('month-banner'),
+      backBtn: document.getElementById('back-btn'),
+      printBtn: document.getElementById('print-btn'),
+      mainTitle: document.getElementById('main-title')
+    };
+
+    // ===== Inicialização do SDK =====
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (config) => {
+          const title = config.calendar_title || defaultConfig.calendar_title;
+          elements.mainTitle.textContent = title;
+          
+          const fontFamily = config.font_family || defaultConfig.font_family;
+          document.querySelectorAll('.font-display').forEach(el => {
+            el.style.fontFamily = `${fontFamily}, serif`;
+          });
+        },
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            {
+              get: () => config.primary_color || defaultConfig.primary_color,
+              set: (value) => {
+                config.primary_color = value;
+                window.elementSdk.setConfig({ primary_color: value });
+              }
+            },
+            {
+              get: () => config.accent_color || defaultConfig.accent_color,
+              set: (value) => {
+                config.accent_color = value;
+                window.elementSdk.setConfig({ accent_color: value });
+              }
+            },
+            {
+              get: () => config.secondary_color || defaultConfig.secondary_color,
+              set: (value) => {
+                config.secondary_color = value;
+                window.elementSdk.setConfig({ secondary_color: value });
+              }
+            },
+            {
+              get: () => config.text_color || defaultConfig.text_color,
+              set: (value) => {
+                config.text_color = value;
+                window.elementSdk.setConfig({ text_color: value });
+              }
+            }
+          ],
+          borderables: [],
+          fontEditable: {
+            get: () => config.font_family || defaultConfig.font_family,
+            set: (value) => {
+              config.font_family = value;
+              window.elementSdk.setConfig({ font_family: value });
+            }
+          },
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ['calendar_title', config.calendar_title || defaultConfig.calendar_title]
+        ])
+      });
+    }
+
+    // ===== Event Listeners =====
+    
+    // Seleção de paleta
+    document.querySelectorAll('.palette-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.palette-btn').forEach(b => b.classList.remove('border-amber-500', 'bg-amber-50'));
+        btn.classList.add('border-amber-500', 'bg-amber-50');
+        state.selectedPalette = btn.dataset.palette;
+        state.customColor = null;
+      });
+    });
+
+    // Cor personalizada
+    elements.customColor.addEventListener('input', (e) => {
+      state.customColor = e.target.value;
+      state.selectedPalette = null;
+      document.querySelectorAll('.palette-btn').forEach(b => b.classList.remove('border-amber-500', 'bg-amber-50'));
+    });
+
+    // Upload de imagem
+    elements.imageUploadArea.addEventListener('click', () => {
+      elements.imageInput.click();
+    });
+
+    elements.imageUploadArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      elements.imageUploadArea.classList.add('border-amber-400', 'bg-amber-50');
+    });
+
+    elements.imageUploadArea.addEventListener('dragleave', () => {
+      elements.imageUploadArea.classList.remove('border-amber-400', 'bg-amber-50');
+    });
+
+    elements.imageUploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      elements.imageUploadArea.classList.remove('border-amber-400', 'bg-amber-50');
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) {
+        handleImageUpload(file);
+      }
+    });
+
+    elements.imageInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        handleImageUpload(file);
+      }
+    });
+
+    elements.removeImageBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.uploadedImage = null;
+      elements.uploadPlaceholder.classList.remove('hidden');
+      elements.imagePreviewContainer.classList.add('hidden');
+      elements.imageUploadArea.classList.remove('has-image');
+      elements.imageInput.value = '';
+    });
+
+    // Auto-preencher dias com base no mês
+    elements.monthSelect.addEventListener('change', () => {
+      const month = elements.monthSelect.value;
+      const monthDays = {
+        'Janeiro': 31, 'Fevereiro': 28, 'Março': 31, 'Abril': 30,
+        'Maio': 31, 'Junho': 30, 'Julho': 31, 'Agosto': 31,
+        'Setembro': 30, 'Outubro': 31, 'Novembro': 30, 'Dezembro': 31
+      };
+      if (month && monthDays[month]) {
+        elements.daysCount.value = monthDays[month];
+      }
+    });
+
+    // Submissão do formulário
+    elements.form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      generateCalendar();
+    });
+
+    // Botão voltar
+    elements.backBtn.addEventListener('click', () => {
+      elements.calendarScreen.classList.add('hidden');
+      elements.setupScreen.classList.remove('hidden');
+    });
+
+    // Botão imprimir
+    elements.printBtn.addEventListener('click', () => {
+      window.print();
+    });
+
+    // ===== Funções =====
+    
+    function handleImageUpload(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        state.uploadedImage = e.target.result;
+        elements.imagePreview.src = e.target.result;
+        elements.uploadPlaceholder.classList.add('hidden');
+        elements.imagePreviewContainer.classList.remove('hidden');
+        elements.imageUploadArea.classList.add('has-image');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function generateCalendar() {
+      const month = elements.monthSelect.value;
+      const year = elements.yearInput.value;
+      const daysInMonth = parseInt(elements.daysCount.value);
+      const startDayIndex = parseInt(elements.startDay.value);
+
+      // Obter cores da paleta ou cor personalizada
+      let colors;
+      if (state.customColor) {
+        colors = {
+          primary: state.customColor,
+          accent: adjustBrightness(state.customColor, 40),
+          bg: '#f8fafc'
+        };
+      } else {
+        colors = palettes[state.selectedPalette] || palettes.classic;
+      }
+
+      // Aplicar cores
+      applyColors(colors);
+
+      // Atualizar título e ano
+      elements.calendarMonthTitle.textContent = month;
+      elements.calendarYear.textContent = year;
+
+      // Imagem
+      if (state.uploadedImage) {
+        elements.calendarImage.src = state.uploadedImage;
+        elements.calendarImage.classList.remove('hidden');
+        elements.bannerPlaceholder.classList.add('hidden');
+      } else {
+        elements.calendarImage.classList.add('hidden');
+        elements.bannerPlaceholder.classList.remove('hidden');
+      }
+
+      // Gerar dias
+      generateDays(daysInMonth, startDayIndex);
+
+      // Mostrar tela do calendário
+      elements.setupScreen.classList.add('hidden');
+      elements.calendarScreen.classList.remove('hidden');
+    }
+
+    function generateDays(totalDays, startDay) {
+      elements.calendarDays.innerHTML = '';
+
+      // Dias vazios antes do início
+      for (let i = 0; i < startDay; i++) {
+        const emptyDay = document.createElement('div');
+        emptyDay.className = 'calendar-day empty';
+        elements.calendarDays.appendChild(emptyDay);
+      }
+
+      // Dias do mês
+      for (let day = 1; day <= totalDays; day++) {
+        const dayElement = document.createElement('div');
+        const dayOfWeek = (startDay + day - 1) % 7;
+        const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+        
+        dayElement.className = `calendar-day ${isWeekend ? 'weekend' : ''}`;
+        dayElement.innerHTML = `
+          <span class="day-number">${day}</span>
+          <div class="flex-1"></div>
+        `;
+        
+        elements.calendarDays.appendChild(dayElement);
+      }
+
+      // Preencher o resto da última semana
+      const totalCells = startDay + totalDays;
+      const remainingCells = (7 - (totalCells % 7)) % 7;
+      for (let i = 0; i < remainingCells; i++) {
+        const emptyDay = document.createElement('div');
+        emptyDay.className = 'calendar-day empty';
+        elements.calendarDays.appendChild(emptyDay);
+      }
+    }
+
+    function applyColors(colors) {
+      document.documentElement.style.setProperty('--primary-color', colors.primary);
+      document.documentElement.style.setProperty('--accent-color', colors.accent);
+      
+      // Atualizar cabeçalhos do calendário
+      document.querySelectorAll('.calendar-header').forEach(header => {
+        header.style.background = colors.primary;
+      });
+
+      // Atualizar banner
+      elements.monthBanner.style.background = `linear-gradient(135deg, ${colors.primary} 0%, ${adjustBrightness(colors.primary, -20)} 100%)`;
+
+      // Atualizar botões
+      document.querySelectorAll('.btn-primary').forEach(btn => {
+        btn.style.background = `linear-gradient(135deg, ${colors.primary} 0%, ${adjustBrightness(colors.primary, 15)} 100%)`;
+      });
+    }
+
+    function adjustBrightness(hex, percent) {
+      const num = parseInt(hex.replace('#', ''), 16);
+      const amt = Math.round(2.55 * percent);
+      const R = Math.min(255, Math.max(0, (num >> 16) + amt));
+      const G = Math.min(255, Math.max(0, (num >> 8 & 0x00FF) + amt));
+      const B = Math.min(255, Math.max(0, (num & 0x0000FF) + amt));
+      return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
+    }
+
+    // ===== Inicialização =====
+    const currentYear = new Date().getFullYear();
+    elements.yearInput.value = currentYear;
+    
+    // Selecionar paleta clássica por padrão
+    document.querySelector('[data-palette="classic"]').classList.add('border-amber-500', 'bg-amber-50');
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9ccd5f1a74b9f628',t:'MTc3MDkxMjc4Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
